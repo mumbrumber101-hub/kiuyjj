@@ -2840,6 +2840,110 @@ html.atlas-hosted main { padding-top: 12px; }
 .oceanic-modal .search-container input { text-overflow: ellipsis; }
 .novel-card.returned { border-color: var(--brine-glow); background: #e9efeb; }
 .novel-card.returned::before { width: 5px; }
+
+/* Search and comparison each have their own reading surface. */
+.oceanic-modal[data-mode="imagery"] .cross-novel-comparison,
+.oceanic-modal[data-mode="compare"] .oceanic-modal-content > :not(.cross-novel-comparison) { display: none; }
+.oceanic-modal { scroll-padding: 56px 0 12px; }
+.oceanic-modal .dialog-tools {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  margin-bottom: -52px;
+  pointer-events: none;
+}
+.dialog-tools > button { pointer-events: auto; }
+.dialog-tools .oceanic-modal-close { position: static; margin: 0 0 0 auto; box-shadow: none; }
+.dialog-tools:has(.dialog-start:not([hidden])) { background: var(--paper); box-shadow: 0 1px var(--rule); }
+.dialog-start {
+  border: none;
+  background: var(--paper);
+  color: var(--brine-glow);
+  padding: 0 10px;
+  min-height: 44px;
+  font: 500 15px/1.3 var(--font-body);
+  cursor: pointer;
+}
+.dialog-start:hover { text-decoration: underline; }
+.oceanic-modal-content { padding-top: 12px; }
+.oceanic-modal .section-header h2, .oceanic-modal .cross-novel-comparison h3 {
+  font-size: clamp(22px, 4.6vw, 29px);
+  line-height: 1.24;
+  padding-inline: 40px;
+  margin-bottom: 6px;
+}
+.oceanic-modal :is(.section-subtitle,.comparison-intro) {
+  font-size: 16px;
+  line-height: 1.4;
+  max-width: 640px;
+  margin: 0 auto 16px;
+}
+.oceanic-modal .cross-novel-comparison { padding: 0; border: none; }
+.oceanic-modal .comparison-controls { margin: 0; gap: 10px; }
+.oceanic-modal .comparison-results.has-results { margin-top: 16px; }
+.oceanic-modal .oceanic-controls { max-width: none; margin-bottom: 12px; }
+.oceanic-modal .search-container { margin: 0 0 8px; }
+.oceanic-modal .filter-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.oceanic-modal .filter-group label { margin-bottom: 3px; }
+.oceanic-modal :is(.filter-group select,.comparison-controls select) { padding: 7px 8px; text-overflow: ellipsis; min-height: 44px; }
+.oceanic-modal .index-note { color: var(--muted-ink); font-size: 14px; line-height: 1.4; }
+.oceanic-modal .search-reset { margin-top: 4px; padding: 6px 0; border: none; text-decoration: underline; text-underline-offset: 3px; }
+.oceanic-modal .oceanic-stats { margin: 0; max-width: none; padding: 10px 6px; gap: 8px 7%; border-radius: 4px 4px 0 0; }
+.oceanic-modal .stat-number { font-size: 21px; }
+.oceanic-modal .stat-label { text-transform: none; letter-spacing: 0; }
+.oceanic-modal .oceanic-results { padding: 8px 14px 16px; gap: 9px; margin-bottom: 12px; min-height: 0; border-radius: 0 0 4px 4px; }
+.oceanic-modal .oceanic-results:empty { display: none; }
+.oceanic-modal .result-actions { margin: 8px auto 32px; }
+.oceanic-modal a.last-opened { background: #E4EFEA; border-color: var(--brine-glow); box-shadow: inset 3px 0 var(--brine-glow); }
+.oceanic-modal .passage-study-link.last-opened { padding-inline: 8px; }
+.oceanic-modal :is(.oceanic-result-item, .comparison-word-context li):has(a.last-opened) {
+  background: #E4EFEA;
+  border-color: var(--brine-glow);
+  box-shadow: inset 3px 0 var(--brine-glow);
+}
+.oceanic-modal .phrase-link.last-opened { box-shadow: none; }
+.oceanic-modal .oceanic-result-item { transition: background .12s; }
+.oceanic-modal .oceanic-result-item .novel-tag { max-width: 220px; }
+@media(max-width:650px) {
+  .oceanic-modal .oceanic-result-item .novel-tag { max-width: 100%; }
+}
+@media(min-width: 760px) {
+  .oceanic-modal .oceanic-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: end; gap: 12px; }
+  .oceanic-modal .search-container { margin: 0; }
+  .oceanic-modal .search-container input { padding-block: 8px; min-height: 44px; }
+}
+@media(max-width: 700px) {
+  .oceanic-modal .comparison-controls select { flex: 1 1 100%; width: 100%; }
+  .comparison-controls .comparison-vs { display: none; }
+  .oceanic-modal .comparison-controls button { width: 100%; }
+  .oceanic-modal .comparison-results.has-results { padding: 12px; }
+  .oceanic-modal .comparison-passage blockquote { font-size: 21px; }
+  .oceanic-modal .oceanic-results { padding: 8px 8px 12px; }
+  .oceanic-modal .filter-controls { gap: 8px; }
+  .oceanic-modal .oceanic-stats { gap: 6px 5%; justify-content: space-evenly; }
+}
+@media(max-width: 430px) {
+  .oceanic-modal-content { padding-inline: 12px; }
+  .oceanic-modal .section-header h2, .oceanic-modal .cross-novel-comparison h3 { padding-inline: 0 44px; text-align: left; }
+  .oceanic-modal :is(.section-subtitle,.comparison-intro) { text-align: left; margin: 10px 0 12px; }
+}
+.oceanic-modal .index-note { margin-bottom: 0; }
+@media(max-width: 700px) {
+  .oceanic-modal .comparison-header { flex-direction: column; text-align: center; gap: 3px; }
+  .oceanic-modal .comparison-header .comparison-vs { line-height: 1; }
+  .oceanic-modal .oceanic-result-item .novel-tag { padding-block: 1px; }
+}
+@media(max-width: 360px) {
+  .oceanic-modal .index-note { font-size: 13px; }
+  .oceanic-modal .stat-label { font-size: 11px; }
+  .oceanic-modal .stat-number { font-size: 18px; }
+}
+/* A dismissed backdrop must never become a saved reading position. */
+html.atlas-hosted .oceanic-modal-overlay { transition: none; }
+.oceanic-modal-overlay:not(.open) { pointer-events: none; }
 </style>
 <!-- AAE Oceanic editorial presentation: end -->
 </head>
@@ -2925,6 +3029,8 @@ html.atlas-hosted main { padding-top: 12px; }
                     node.focus({preventScroll: true});
                 }
                 current = place;
+                const mode = Object.keys(dialogStops).find(name => dialogStops[name]?.key === key && dialogStops[name].link.isConnected);
+                if (mode) send('resume', mode);
             }
 
             function resize() {
@@ -2936,17 +3042,17 @@ html.atlas-hosted main { padding-top: 12px; }
                 }
             }
 
-            function go(y, id) {
+            function go(y, id, fromDialog) {
                 y = Math.max(0, Math.round(y));
                 if (flow) resize();
-                if (hosted) send('jump', { y, id });
+                if (hosted) send('jump', { y, id, fromDialog });
                 if (!flow) window.scrollTo({ top: y, behavior: 'instant' });
             }
 
-            function reveal(node, gap = 16, id) {
+            function reveal(node, gap = 16, id, fromDialog) {
                 const nav = document.querySelector('.atlas-nav');
                 if (!hosted && getComputedStyle(nav).position === 'sticky') gap += nav.offsetHeight;
-                go(topOf(node) - gap, id);
+                go(topOf(node) - gap, id, fromDialog);
             }
 
             // Keep a point in the text when changing between wide and narrow layouts.
@@ -2977,7 +3083,7 @@ html.atlas-hosted main { padding-top: 12px; }
                     if (flow) window.scrollTo(0, 0);
                     width = document.body.clientWidth;
                     new ResizeObserver(resized).observe(document.body);
-                    send('connected', 3);
+                    send('connected', 4);
                     resize();
                     if (value.id) document.fonts.ready.then(() => navigateToNovel(value.id, { updateHistory: false }));
                     return;
@@ -3045,6 +3151,7 @@ html.atlas-hosted main { padding-top: 12px; }
             }
             return {
                 start, reveal,
+                get visitKey() { return key; },
                 get hosted() { return hosted; },
                 closed(restore) {
                     if (!hosted) return;
@@ -3065,6 +3172,43 @@ html.atlas-hosted main { padding-top: 12px; }
 
         function atlasScrollBehavior() {
             return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+        }
+
+        const dialogStops = {imagery: null, compare: null};
+
+        // Scroll only the active dialog. Moving ancestor frames would shift the study.
+        function dialogPosition(node) {
+            const modal = document.getElementById('oceanic-modal');
+            return node.getBoundingClientRect().top - modal.getBoundingClientRect().top;
+        }
+
+        function showDialogItem(node, inset = 64) {
+            const modal = document.getElementById('oceanic-modal');
+            modal.scrollTop += dialogPosition(node) - inset;
+        }
+
+        function setupDialog(modal) {
+            const close = modal.querySelector('.oceanic-modal-close');
+            const tray = document.createElement('div');
+            tray.className = 'dialog-tools';
+            const start = document.createElement('button');
+            start.type = 'button';
+            start.hidden = true;
+            start.className = 'dialog-start';
+            start.onclick = () => {
+                dialogStops[modal.dataset.mode]?.link.classList.remove('last-opened');
+                dialogStops[modal.dataset.mode] = null;
+                const id = modal.dataset.mode === 'compare' ? 'compare-novel-1' : 'oceanic-search';
+                modal.scrollTop = 0;
+                document.getElementById(id).focus({preventScroll:true});
+                showControl(document.getElementById(id));
+            };
+            close.before(tray);
+            tray.append(start, close);
+            modal.querySelector('.cross-novel-comparison h3').id = 'comparison-title';
+            modal.addEventListener('scroll', () => {
+                start.hidden = modal.scrollTop < 120;
+            }, {passive:true});
         }
 
         function showControl(control) {
@@ -3094,19 +3238,31 @@ html.atlas-hosted main { padding-top: 12px; }
                     branch = branch.parentElement;
                 }
             }
+            const compare = focusId === 'compare-novel-1';
+            const mode = compare ? 'compare' : 'imagery';
+            if (!modal.dataset.mode) setupDialog(modal);
+            modal.dataset.mode = mode;
+            modal.setAttribute('aria-labelledby', compare ? 'comparison-title' : 'oceanic-layer-title');
+            modal.querySelector('.oceanic-modal-close').setAttribute('aria-label', compare ? 'Close comparisons' : 'Close imagery');
+            modal.querySelector('.dialog-start').textContent = compare ? '↑ Choose works' : '↑ Search and filters';
             modal.hidden = false;
             modal.classList.add('open');
             document.getElementById('oceanic-overlay').classList.add('open');
             document.body.style.overflow = 'hidden';
             document.body.classList.add('oceanic-open');
-            document.querySelectorAll('[aria-controls="oceanic-modal"]').forEach(button => button.setAttribute('aria-expanded', 'true'));
+            document.querySelectorAll('[aria-controls="oceanic-modal"]').forEach(button =>
+                button.setAttribute('aria-expanded', String(button.id === (compare ? 'comparison-nav' : 'oceanic-btn'))));
             requestAnimationFrame(() => {
-                if (modal.hidden) return;
-                const focusTarget = document.getElementById(focusId) || modal.querySelector('button');
-                // Keep the background still and avoid opening a touch keyboard on entry.
-                const compare = focusId === 'compare-novel-1';
-                const section = modal.querySelector('.cross-novel-comparison');
-                modal.scrollTop = compare ? section.getBoundingClientRect().top - modal.getBoundingClientRect().top + modal.scrollTop - 12 : 0;
+                if (modal.hidden || modal.dataset.mode !== mode) return;
+                const stop = dialogStops[mode];
+                if (stop?.link.isConnected && stop.link.getClientRects().length) {
+                    const inset = Math.max(60, Math.min(stop.inset, modal.clientHeight - stop.link.offsetHeight - 10));
+                    showDialogItem(stop.link, inset);
+                    stop.link.focus({preventScroll:true});
+                    return;
+                }
+                modal.scrollTop = 0;
+                const focusTarget = document.getElementById(focusId);
                 const initial = !compare && matchMedia('(pointer: coarse)').matches ? modal : focusTarget;
                 showControl(focusTarget);
                 initial?.focus({ preventScroll: true });
@@ -3116,6 +3272,10 @@ html.atlas-hosted main { padding-top: 12px; }
         function closeOceanicModal({ restoreFocus = true } = {}) {
             const modal = document.getElementById('oceanic-modal');
             if (!modal || modal.hidden) return;
+            if (restoreFocus) {
+                dialogStops[modal.dataset.mode]?.link.classList.remove('last-opened');
+                dialogStops[modal.dataset.mode] = null;
+            }
             modal.classList.remove('open');
             modal.hidden = true;
             document.getElementById('oceanic-overlay').classList.remove('open');
@@ -6583,7 +6743,7 @@ html.atlas-hosted main { padding-top: 12px; }
                 <div class="oceanic-controls">
                 <div class="search-container">
                     <label for="oceanic-search" class="sr-only">Search indexed imagery</label>
-                    <input type="search" id="oceanic-search" placeholder="Search imagery (e.g., 'abyss', 'drowning', 'tide')..." />
+                    <input type="search" id="oceanic-search" placeholder="Search imagery" />
                     <span class="search-icon">⌕</span>
                 </div>
                 
@@ -7095,6 +7255,7 @@ html.atlas-hosted main { padding-top: 12px; }
             document.querySelector('.novel-card.returned')?.classList.remove('returned');
             const target = document.getElementById(id);
             if (!target) return;
+            const fromDialog = !document.getElementById('oceanic-modal').hidden;
             closeOceanicModal({ restoreFocus: false });
             revealAtlasTarget(target);
             const hash = '#' + id;
@@ -7112,7 +7273,7 @@ html.atlas-hosted main { padding-top: 12px; }
             const focusTarget = target.matches('.oceanic-cloud > span') ? target : target.querySelector('h2, h3') || target;
             focusTarget.setAttribute('tabindex', '-1');
             focusTarget.focus({ preventScroll: true });
-            atlasReader.reveal(target, 16, updateHistory ? id : undefined);
+            atlasReader.reveal(target, 16, updateHistory ? id : undefined, fromDialog);
             document.querySelectorAll('.phrase-highlight').forEach(element => element.classList.remove('phrase-highlight'));
             if (target.matches('.oceanic-cloud > span')) target.classList.add('phrase-highlight');
         }
@@ -7156,6 +7317,16 @@ html.atlas-hosted main { padding-top: 12px; }
                 const id = decodeURIComponent(link.getAttribute('href').slice(1));
                 if (!document.getElementById(id)) return;
                 event.preventDefault();
+                const dialog = link.closest('#oceanic-modal');
+                if (dialog) {
+                    const mode = dialog.dataset.mode;
+                    dialogStops[mode]?.link.classList.remove('last-opened');
+                    link.classList.add('last-opened');
+                    for (const stop of Object.values(dialogStops)) {
+                        if (stop && stop.key === atlasReader.visitKey) stop.key = null;
+                    }
+                    dialogStops[mode] = {link, inset: dialogPosition(link), key: atlasReader.visitKey};
+                }
                 const work = link.matches('.back-to-novels') && link.closest('.sub-novel, .novel-detail');
                 // The collection introduction leads to the first of its two indexed novellas.
                 const indexId = work && (work.querySelector('.sub-novel')?.id || work.id);
@@ -9059,7 +9230,7 @@ html.atlas-hosted main { padding-top: 12px; }
                 const start = touch;
                 touch = null;
                 if (!start || !event.detail) return;
-                const control = event.target.closest('a, .oceanic-modal-close');
+                const control = event.target.closest('a, .oceanic-modal-close, .dialog-start');
                 if (!control) return;
                 const rect = control.getBoundingClientRect();
                 if (start.moved || start.x < rect.left || start.x > rect.right || start.y < rect.top || start.y > rect.bottom) {
@@ -9146,6 +9317,7 @@ html.atlas-hosted main { padding-top: 12px; }
             }
 
             function renderResults(items) {
+                dialogStops.imagery = null;
                 currentResults = items;
                 renderedResults = 0;
                 resultsContainer.replaceChildren();
@@ -9155,10 +9327,10 @@ html.atlas-hosted main { padding-top: 12px; }
             moreButton.addEventListener('click', () => {
                 const firstNewIndex = renderedResults;
                 appendResultBatch();
-                const firstNewResult = resultsContainer.children[firstNewIndex];
+                const firstNewResult = resultsContainer.children[firstNewIndex]?.querySelector('.phrase-link');
                 if (firstNewResult) {
                     firstNewResult.focus({ preventScroll: true });
-                    firstNewResult.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                    showDialogItem(firstNewResult);
                 }
             });
 
@@ -9183,7 +9355,9 @@ html.atlas-hosted main { padding-top: 12px; }
                 novelFilter.value = 'all';
                 themeFilter.value = 'all';
                 filterResults();
-                searchInput.focus();
+                searchInput.closest('.oceanic-modal').scrollTop = 0;
+                searchInput.focus({preventScroll:true});
+                showControl(searchInput);
             }
 
             searchInput.addEventListener('input', filterResults);
@@ -9201,7 +9375,10 @@ html.atlas-hosted main { padding-top: 12px; }
                     document.querySelectorAll('.cluster-card').forEach(c => c.classList.remove('active'));
                     card.classList.add('active');
                     
-                    resultsContainer.scrollIntoView({ behavior: atlasScrollBehavior(), block: 'start' });
+                    const first = resultsContainer.querySelector('.phrase-link') || resultStatus;
+                    first.tabIndex = first === resultStatus ? -1 : 0;
+                    first.focus({preventScroll:true});
+                    showDialogItem(document.querySelector('.oceanic-stats'));
                 });
             });
             
@@ -9209,6 +9386,7 @@ html.atlas-hosted main { padding-top: 12px; }
             const comparisonResults = document.getElementById('comparison-results');
             let activeComparison = null;
             function clearComparison() {
+                dialogStops.compare = null;
                 activeComparison = null;
                 comparisonResults.replaceChildren();
                 comparisonResults.classList.remove('has-results');
@@ -9223,6 +9401,8 @@ html.atlas-hosted main { padding-top: 12px; }
                     return;
                 }
                 comparisonResults.innerHTML = comparisonMarkup(activeComparison);
+                const room = comparisonResults.closest('.oceanic-modal').clientHeight - dialogPosition(comparisonResults);
+                if (room < 175) showDialogItem(comparisonResults);
             });
             comparisonResults.addEventListener('click', event => {
                 const button = event.target.closest('[data-comparison-term]');
@@ -9234,7 +9414,7 @@ html.atlas-hosted main { padding-top: 12px; }
                 context.hidden = false;
                 context.innerHTML = `<h4 tabindex="-1">Indexed contexts for “${comparisonEscape(word)}”</h4><div class="passage-columns"><div>${comparisonPhraseList(activeComparison.first, word)}</div><div>${comparisonPhraseList(activeComparison.second, word)}</div></div>`;
                 context.querySelector('h4').focus({preventScroll: true});
-                context.scrollIntoView({behavior: atlasScrollBehavior(), block: 'nearest'});
+                showDialogItem(context);
             });
 
             // Initial render

@@ -2818,6 +2818,8 @@ html.atlas-hosted main { padding-top: 12px; }
 .oceanic-modal .cross-novel-comparison h3 { padding-right: 44px; }
 .oceanic-modal .oceanic-stats { margin-top: 16px; }
 .oceanic-modal .search-container input { text-overflow: ellipsis; }
+.novel-card.returned { border-color: var(--brine-glow); background: #e9efeb; }
+.novel-card.returned::before { width: 5px; }
 </style>
 <!-- AAE Oceanic editorial presentation: end -->
 </head>
@@ -2832,6 +2834,78 @@ html.atlas-hosted main { padding-top: 12px; }
             const send = (op, value) => parent.postMessage({ channel, op, value }, origin);
             const topOf = node => node.getBoundingClientRect().top + window.scrollY;
             let hosted = false, flow = false, lastHeight = 0, lastY = 0, saved = null;
+
+            // Save a position after scrolling stops. Keep the line in a paragraph
+            // or the card in a grid when resizing changes the length of the atlas.
+            const positions = new Map();
+            let current, width, tracking, key, dialogWidth;
+            function mark(y) {
+                if (y <= 0) return { y };
+                const x = innerWidth * 0.36;
+                let node;
+                for (const gap of [24, 50, 92]) {
+                    const hit = document.elementFromPoint(x, y + gap - scrollY);
+                    if (!hit || hit === root || hit === document.body) continue;
+                    node = hit.closest('.novel-card, .variable-card, .oceanic-cloud span, .timeline-item, p') || hit;
+                    if (node.matches('section,main,.novels-grid,.oceanic-cloud,.novel-summary')) continue;
+                    if (node.matches('p') && document.caretRangeFromPoint) {
+                        const line = document.caretRangeFromPoint(x, y + gap - scrollY);
+                        if (line && node.contains(line.startContainer) && line.getBoundingClientRect().height) {
+                            return { y, node, line, delta: y - topOf(line) };
+                        }
+                    }
+                    break;
+                }
+                return node ? { y, node, delta: y - topOf(node) } : { y };
+            }
+            function position(place) {
+                if (!place.node?.isConnected || !place.node.getClientRects().length) return place.y;
+                return Math.max(0, Math.round(topOf(place.line || place.node) + place.delta));
+            }
+            function record(y) {
+                if (document.body.classList.contains('oceanic-open')) return;
+                if (!current || Math.abs(position(current) - y) > 1) current = mark(y);
+                if (key == null) return;
+                positions.set(key, current);
+                if (positions.size > 120) positions.delete(positions.keys().next().value);
+            }
+            function resized() {
+                resize();
+                const w = document.body.clientWidth;
+                if (width && w !== width && current?.node &&
+                    !document.body.classList.contains('oceanic-open') &&
+                    (flow || innerHeight < document.body.scrollHeight)) {
+                    const y = position(current);
+                    if (flow) send('reflow', y);
+                    else window.scrollTo({top: y, behavior: 'instant'});
+                }
+                width = w;
+            }
+            function visit(value) {
+                const place = positions.get(value.key);
+                key = value.key;
+                closeOceanicModal({restoreFocus:false});
+                if (!place) {
+                    if (value.id) navigateToNovel(value.id, { updateHistory: false });
+                    return;
+                }
+                const target = value.id && document.getElementById(value.id);
+                document.querySelector('.phrase-highlight')?.classList.remove('phrase-highlight');
+                if (target && target.matches('.oceanic-cloud > span')) {
+                    revealAtlasTarget(target);
+                    target.classList.add('phrase-highlight');
+                }
+                if (flow) resize();
+                const y = position(place);
+                if (flow && place.y === 0) send('cover');
+                else go(y);
+                if (place.node?.isConnected && place.node.getClientRects().length) {
+                    const node = place.node;
+                    if (node.tabIndex < 0) node.setAttribute('tabindex', '-1');
+                    node.focus({preventScroll: true});
+                }
+                current = place;
+            }
 
             function resize() {
                 if (!flow) return;
@@ -2881,13 +2955,23 @@ html.atlas-hosted main { padding-top: 12px; }
                     root.classList.add('atlas-hosted');
                     root.classList.toggle('atlas-flow', flow);
                     if (flow) window.scrollTo(0, 0);
-                    new ResizeObserver(resize).observe(document.body);
-                    send('connected');
+                    width = document.body.clientWidth;
+                    new ResizeObserver(resized).observe(document.body);
+                    send('connected', 2);
                     resize();
                     if (value.id) document.fonts.ready.then(() => navigateToNovel(value.id, { updateHistory: false }));
                     return;
                 }
                 if (!hosted) return;
+                if (op === 'track') {
+                    key = value.key;
+                    if (flow) record(value.y);
+                    else record(scrollY);
+                }
+                if (op === 'visit') {
+                    document.querySelector('.novel-card.returned')?.classList.remove('returned');
+                    visit(value);
+                }
                 if (op === 'save' && flow) remember(value);
                 if (op === 'mode' && value.full === flow) {
                     closeOceanicModal({ restoreFocus: false });
@@ -2904,26 +2988,54 @@ html.atlas-hosted main { padding-top: 12px; }
                         send('return', Math.max(0, y));
                     }
                     saved = null;
+                    width = document.body.clientWidth;
                 }
                 if (op === 'navigate') navigateToNovel(value);
                 if (op === 'hash' && value) navigateToNovel(value, { updateHistory: false });
                 if (op === 'dialog') {
+                    if (document.getElementById('oceanic-modal').hidden) dialogWidth = width;
                     dialogBounds(value);
                     openOceanicModal(value.compare ? 'compare-novel-1' : 'oceanic-search');
                 }
-                if (op === 'bounds') dialogBounds(value);
+                if (op === 'bounds') {
+                    dialogBounds(value);
+                    requestAnimationFrame(() => showControl(document.activeElement));
+                }
                 if (op === 'close') closeOceanicModal();
             }
             function start() {
                 if (parent === window || !window.ResizeObserver) return;
                 window.addEventListener('message', receive);
                 window.addEventListener('scroll', () => {
-                    if (hosted && !flow && innerHeight < document.body.scrollHeight && !document.body.classList.contains('oceanic-open')) remember(scrollY);
+                    if (!hosted || flow || innerHeight >= document.body.scrollHeight || document.body.classList.contains('oceanic-open')) return;
+                    remember(scrollY);
+                    clearTimeout(tracking);
+                    tracking = setTimeout(() => {
+                        if (!flow && innerHeight < document.body.scrollHeight) record(scrollY);
+                    }, 85);
                 }, { passive: true });
+                document.addEventListener('keydown', event => {
+                    if (event.key !== 'Tab' || !flow || event.defaultPrevented) return;
+                    requestAnimationFrame(() => {
+                        const card = document.activeElement;
+                        if (card?.matches('.novel-card')) send('focusCard', topOf(card));
+                    });
+                });
                 send('ready');
             }
-            return { start, reveal, get hosted() { return hosted; },
-                closed(restore) { if (hosted) send('closed', restore); } };
+            return {
+                start, reveal,
+                get hosted() { return hosted; },
+                closed(restore) {
+                    if (!hosted) return;
+                    send('closed', restore);
+                    if (restore && current?.node && width !== dialogWidth) {
+                        const y = position(current);
+                        if (flow) send('reflow', y);
+                        else window.scrollTo({top:y, behavior:'instant'});
+                    }
+                }
+            };
         })();
 
         // Oceanic Layer: explicit open/close state and keyboard-safe focus.
@@ -2933,6 +3045,14 @@ html.atlas-hosted main { padding-top: 12px; }
 
         function atlasScrollBehavior() {
             return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+        }
+
+        function showControl(control) {
+            const modal = document.getElementById('oceanic-modal');
+            if (!control || modal.hidden || !modal.contains(control) || !control.matches('input,select')) return;
+            const field = control.getBoundingClientRect(), view = modal.getBoundingClientRect();
+            if (field.bottom > view.bottom - 12) modal.scrollTop += field.bottom - view.bottom + 12;
+            else if (field.top < view.top + 8) modal.scrollTop -= view.top + 8 - field.top;
         }
 
         function openOceanicModal(focusId = 'oceanic-search') {
@@ -2968,6 +3088,7 @@ html.atlas-hosted main { padding-top: 12px; }
                 const section = modal.querySelector('.cross-novel-comparison');
                 modal.scrollTop = compare ? section.getBoundingClientRect().top - modal.getBoundingClientRect().top + modal.scrollTop - 12 : 0;
                 const initial = !compare && matchMedia('(pointer: coarse)').matches ? modal : focusTarget;
+                showControl(focusTarget);
                 initial?.focus({ preventScroll: true });
             });
         }
@@ -6950,7 +7071,8 @@ html.atlas-hosted main { padding-top: 12px; }
             if (cloud) setImageryExpanded(cloud, true);
         }
 
-        function navigateToNovel(id, { updateHistory = true } = {}) {
+        function navigateToNovel(id, { updateHistory = true, card = null } = {}) {
+            document.querySelector('.novel-card.returned')?.classList.remove('returned');
             const target = document.getElementById(id);
             if (!target) return;
             closeOceanicModal({ restoreFocus: false });
@@ -6959,6 +7081,13 @@ html.atlas-hosted main { padding-top: 12px; }
             if (!atlasReader.hosted && updateHistory && window.location.hash !== hash) {
                 try { window.history.pushState(null, '', hash); }
                 catch (_) { window.location.hash = hash; }
+            }
+            if (card) {
+                card.classList.add('returned');
+                card.focus({preventScroll: true});
+                atlasReader.reveal(card, 16, updateHistory ? id : undefined);
+                document.querySelector('.phrase-highlight')?.classList.remove('phrase-highlight');
+                return;
             }
             const focusTarget = target.matches('.oceanic-cloud > span') ? target : target.querySelector('h2, h3') || target;
             focusTarget.setAttribute('tabindex', '-1');
@@ -7007,7 +7136,11 @@ html.atlas-hosted main { padding-top: 12px; }
                 const id = decodeURIComponent(link.getAttribute('href').slice(1));
                 if (!document.getElementById(id)) return;
                 event.preventDefault();
-                navigateToNovel(id);
+                const work = link.matches('.back-to-novels') && link.closest('.sub-novel, .novel-detail');
+                // The collection introduction leads to the first of its two indexed novellas.
+                const indexId = work && (work.querySelector('.sub-novel')?.id || work.id);
+                const card = indexId && document.querySelector(`.novel-card[href="#${indexId}"]`);
+                navigateToNovel(id, {card});
             });
             const revealHash = () => {
                 let id;

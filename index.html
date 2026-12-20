@@ -2777,11 +2777,155 @@ section { margin-bottom: 64px; }
   .comparison-vs { width: 100%; text-align: center; }
   .novel-detail.posthumous::after { position: static; display: inline-block; margin-top: 16px; }
 }
+/* The website owns the scroll bar and the single row of atlas controls.
+   The standalone reader remains usable without the website. */
+html.atlas-hosted :is(.atlas-nav, .back-to-top) { display: none; }
+html.atlas-flow, html.atlas-flow body {
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+  overflow-anchor: none;
+}
+html.atlas-flow body { display: flow-root; }
+html.atlas-flow .oceanic-modal {
+  top: calc(var(--dialog-top, 0px) + 8px);
+  max-height: calc(var(--dialog-height, 80vh) - 16px);
+  transition: none;
+}
+html.atlas-flow .oceanic-modal-overlay {
+  top: var(--dialog-top, 0px);
+  height: var(--dialog-height, 80vh);
+  bottom: auto;
+  transition: none;
+}
+html.atlas-hosted :where(section[id], .sub-novel[id], .oceanic-cloud > span, .parameters-panel) {
+  scroll-margin-top: 16px;
+}
+.atlas-nav { backdrop-filter: none; }
+.oceanic-modal { overflow-anchor: none; }
+.oceanic-modal-close { background: var(--paper); width: 44px; height: 44px; }
+.oceanic-modal-close:hover { color: var(--brine-glow); }
+.oceanic-cloud span { overflow-wrap: anywhere; }
+.imagery-toggle.before-cloud { margin: 0 0 12px; }
+html.atlas-hosted body > header { padding-top: 20px; }
+html.atlas-hosted main { padding-top: 12px; }
+@media(max-width: 650px) {
+  .epigraph { font-size: 21px; line-height: 1.38; }
+  .novel-detail-title, .sub-novel-title, .section-title { overflow-wrap: anywhere; }
+}
+.search-icon { left: auto; right: 16px; pointer-events: none; }
+.oceanic-modal .cross-novel-comparison h3 { padding-right: 44px; }
+.oceanic-modal .oceanic-stats { margin-top: 16px; }
+.oceanic-modal .search-container input { text-overflow: ellipsis; }
 </style>
 <!-- AAE Oceanic editorial presentation: end -->
 </head>
 <body>
     <script>
+        // The outer page scrolls in reading mode. Only full screen and the
+        // standalone version have a local vertical scroll bar.
+        const atlasReader = (() => {
+            const origin = 'https://www.arriveateasterwine.com';
+            const root = document.documentElement;
+            const channel = 'oceanic-reader-1';
+            const send = (op, value) => parent.postMessage({ channel, op, value }, origin);
+            const topOf = node => node.getBoundingClientRect().top + window.scrollY;
+            let hosted = false, flow = false, lastHeight = 0, lastY = 0, saved = null;
+
+            function resize() {
+                if (!flow) return;
+                const height = Math.ceil(document.body.getBoundingClientRect().height) + 1;
+                if (height !== lastHeight) {
+                    lastHeight = height;
+                    send('size', height);
+                }
+            }
+
+            function go(y, id) {
+                y = Math.max(0, Math.round(y));
+                if (flow) resize();
+                if (hosted) send('jump', { y, id });
+                if (!flow) window.scrollTo({ top: y, behavior: 'instant' });
+            }
+
+            function reveal(node, gap = 16, id) {
+                const nav = document.querySelector('.atlas-nav');
+                if (!hosted && getComputedStyle(nav).position === 'sticky') gap += nav.offsetHeight;
+                go(topOf(node) - gap, id);
+            }
+
+            // Keep a point in the text when changing between wide and narrow layouts.
+            function remember(y) {
+                lastY = y;
+                const node = document.elementFromPoint(innerWidth / 2, y + 16 - scrollY);
+                if (node && node !== root && node !== document.body) {
+                    saved = { node, delta: y - topOf(node) };
+                } else saved = null;
+            }
+            function restore(fallback) {
+                return saved?.node.isConnected ? topOf(saved.node) + saved.delta : fallback;
+            }
+            function dialogBounds(view) {
+                if (!flow) return;
+                root.style.setProperty('--dialog-top', view.y + 'px');
+                root.style.setProperty('--dialog-height', view.h + 'px');
+            }
+            function receive(event) {
+                if (event.source !== parent || event.origin !== origin || event.data?.channel !== channel) return;
+                const { op, value } = event.data;
+                if (op === 'init') {
+                    if (hosted) { lastHeight = 0; resize(); return; }
+                    hosted = true;
+                    flow = !value.full;
+                    root.classList.add('atlas-hosted');
+                    root.classList.toggle('atlas-flow', flow);
+                    if (flow) window.scrollTo(0, 0);
+                    new ResizeObserver(resize).observe(document.body);
+                    send('connected');
+                    resize();
+                    if (value.id) document.fonts.ready.then(() => navigateToNovel(value.id, { updateHistory: false }));
+                    return;
+                }
+                if (!hosted) return;
+                if (op === 'save' && flow) remember(value);
+                if (op === 'mode' && value.full === flow) {
+                    closeOceanicModal({ restoreFocus: false });
+                    flow = !value.full;
+                    root.classList.toggle('atlas-flow', flow);
+                    lastHeight = 0;
+                    resize();
+                    const y = restore(flow ? lastY : value.y);
+                    if (!flow) {
+                        window.scrollTo({ top: Math.max(0, y), behavior: 'instant' });
+                        remember(scrollY);
+                    } else {
+                        window.scrollTo(0, 0);
+                        send('return', Math.max(0, y));
+                    }
+                    saved = null;
+                }
+                if (op === 'navigate') navigateToNovel(value);
+                if (op === 'hash' && value) navigateToNovel(value, { updateHistory: false });
+                if (op === 'dialog') {
+                    dialogBounds(value);
+                    openOceanicModal(value.compare ? 'compare-novel-1' : 'oceanic-search');
+                }
+                if (op === 'bounds') dialogBounds(value);
+                if (op === 'close') closeOceanicModal();
+            }
+            function start() {
+                if (parent === window || !window.ResizeObserver) return;
+                window.addEventListener('message', receive);
+                window.addEventListener('scroll', () => {
+                    if (hosted && !flow && innerHeight < document.body.scrollHeight && !document.body.classList.contains('oceanic-open')) remember(scrollY);
+                }, { passive: true });
+                send('ready');
+            }
+            return { start, reveal, get hosted() { return hosted; },
+                closed(restore) { if (hosted) send('closed', restore); } };
+        })();
+
         // Oceanic Layer: explicit open/close state and keyboard-safe focus.
         let oceanicReturnFocus = null;
         let oceanicPreviousOverflow = '';
@@ -2819,7 +2963,12 @@ section { margin-bottom: 64px; }
             requestAnimationFrame(() => {
                 if (modal.hidden) return;
                 const focusTarget = document.getElementById(focusId) || modal.querySelector('button');
-                if (focusTarget) focusTarget.focus();
+                // Keep the background still and avoid opening a touch keyboard on entry.
+                const compare = focusId === 'compare-novel-1';
+                const section = modal.querySelector('.cross-novel-comparison');
+                modal.scrollTop = compare ? section.getBoundingClientRect().top - modal.getBoundingClientRect().top + modal.scrollTop - 12 : 0;
+                const initial = !compare && matchMedia('(pointer: coarse)').matches ? modal : focusTarget;
+                initial?.focus({ preventScroll: true });
             });
         }
 
@@ -2834,7 +2983,8 @@ section { margin-bottom: 64px; }
             oceanicInertState.forEach(([element, wasInert]) => { element.inert = wasInert; });
             oceanicInertState = [];
             document.querySelectorAll('[aria-controls="oceanic-modal"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
-            if (restoreFocus && oceanicReturnFocus && oceanicReturnFocus.isConnected) oceanicReturnFocus.focus({ preventScroll: true });
+            atlasReader.closed(restoreFocus);
+            if (!atlasReader.hosted && restoreFocus && oceanicReturnFocus && oceanicReturnFocus.isConnected) oceanicReturnFocus.focus({ preventScroll: true });
         }
 
         function toggleOceanicModal() {
@@ -6770,7 +6920,7 @@ section { margin-bottom: 64px; }
                 const heading = panel.querySelector('h3');
                 heading.setAttribute('tabindex', '-1');
                 heading.focus({ preventScroll: true });
-                panel.scrollIntoView({ behavior: atlasScrollBehavior(), block: 'nearest' });
+                atlasReader.reveal(panel);
             }
         }
 
@@ -6779,17 +6929,20 @@ section { margin-bottom: 64px; }
             const opener = document.querySelector('.variable-card[aria-expanded="true"]');
             document.querySelectorAll('.parameters-panel').forEach(panel => panel.classList.remove('active'));
             document.querySelectorAll('.variable-card').forEach(button => button.setAttribute('aria-expanded', 'false'));
-            if (restoreFocus && opener) opener.focus({ preventScroll: true });
+            if (restoreFocus && opener) {
+                opener.focus({ preventScroll: true });
+                atlasReader.reveal(opener);
+            }
         }
 
         // Native fragment links preserve bookmarks and modified-click behavior.
         function setImageryExpanded(cloud, expanded) {
             [...cloud.children].forEach((phrase, index) => { phrase.hidden = !expanded && index >= 8; });
-            const button = document.querySelector(`[data-cloud="${cloud.id}"]`);
-            if (button) {
-                button.setAttribute('aria-expanded', String(expanded));
-                button.textContent = expanded ? 'Show fewer phrases' : `Show all ${cloud.children.length} phrases`;
-            }
+            if (cloud.children.length <= 8) return;
+            const button = cloud.previousElementSibling;
+            button.setAttribute('aria-expanded', String(expanded));
+            button.textContent = expanded ? 'Show fewer phrases' : `Show all ${cloud.children.length} phrases`;
+            cloud.nextElementSibling.hidden = !expanded;
         }
 
         function revealAtlasTarget(target) {
@@ -6803,16 +6956,14 @@ section { margin-bottom: 64px; }
             closeOceanicModal({ restoreFocus: false });
             revealAtlasTarget(target);
             const hash = '#' + id;
-            if (updateHistory && window.location.hash !== hash) {
+            if (!atlasReader.hosted && updateHistory && window.location.hash !== hash) {
                 try { window.history.pushState(null, '', hash); }
                 catch (_) { window.location.hash = hash; }
             }
             const focusTarget = target.matches('.oceanic-cloud > span') ? target : target.querySelector('h2, h3') || target;
             focusTarget.setAttribute('tabindex', '-1');
             focusTarget.focus({ preventScroll: true });
-            // Do not animate across tens of thousands of pixels or leave the
-            // destination outside the embedding page's visible viewport.
-            target.scrollIntoView({ behavior: 'instant', block: 'start', inline: 'nearest' });
+            atlasReader.reveal(target, 16, updateHistory ? id : undefined);
             document.querySelectorAll('.phrase-highlight').forEach(element => element.classList.remove('phrase-highlight'));
             if (target.matches('.oceanic-cloud > span')) target.classList.add('phrase-highlight');
         }
@@ -6833,6 +6984,19 @@ section { margin-bottom: 64px; }
             document.querySelectorAll('.imagery-toggle').forEach(button => {
                 const cloud = document.getElementById(button.dataset.cloud);
                 if (cloud.children.length <= 8) return;
+                // Keep the control above the changing content. A second close
+                // control at the end returns to the same list, even on long studies.
+                const end = button.cloneNode(false);
+                end.removeAttribute('data-cloud');
+                end.textContent = 'Show fewer phrases';
+                end.addEventListener('click', () => {
+                    setImageryExpanded(cloud, false);
+                    button.focus({ preventScroll: true });
+                    atlasReader.reveal(button);
+                });
+                cloud.after(end);
+                cloud.before(button);
+                button.classList.add('before-cloud');
                 button.hidden = false;
                 setImageryExpanded(cloud, false);
                 button.addEventListener('click', () => setImageryExpanded(cloud, button.getAttribute('aria-expanded') !== 'true'));
@@ -6852,7 +7016,7 @@ section { margin-bottom: 64px; }
                 if (target) navigateToNovel(id, { updateHistory: false });
             };
             window.addEventListener('hashchange', revealHash);
-            window.addEventListener('popstate', revealHash);
+
             // Wait for the novel cards and other initial layout to be present.
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', revealHash, { once: true });
@@ -6861,8 +7025,9 @@ section { margin-bottom: 64px; }
             }
         }
 
-        // Active nav state on scroll
+        // The standalone navigation highlights the two introductory sections.
         window.addEventListener('scroll', () => {
+            if (atlasReader.hosted) return;
             const sections = document.querySelectorAll('section[id]');
             const navLinks = document.querySelectorAll('nav a');
             
@@ -8806,7 +8971,10 @@ section { margin-bottom: 64px; }
                 const firstNewIndex = renderedResults;
                 appendResultBatch();
                 const firstNewResult = resultsContainer.children[firstNewIndex];
-                if (firstNewResult) firstNewResult.focus({ preventScroll: true });
+                if (firstNewResult) {
+                    firstNewResult.focus({ preventScroll: true });
+                    firstNewResult.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                }
             });
 
             function filterResults() {
@@ -8942,13 +9110,14 @@ section { margin-bottom: 64px; }
             });
         }
 
-        // Back to top button visibility
+        // The return arrow must always point back up to the novel index.
         function initBackToTop() {
             const btn = document.getElementById('backToTop');
             if (!btn) return;
 
             window.addEventListener('scroll', () => {
-                if (window.scrollY > 500) {
+                if (atlasReader.hosted) return;
+                if (window.scrollY > document.getElementById('novels').offsetTop) {
                     btn.classList.add('visible');
                 } else {
                     btn.classList.remove('visible');
@@ -9060,6 +9229,7 @@ section { margin-bottom: 64px; }
         initTimeline();
         initBackToTop();
         addRelatedNovels();
+        atlasReader.start();
     </script>
 </body>
 </html>
